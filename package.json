@@ -1,0 +1,23 @@
+{
+  "name": "silver-jewellery-backend",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test:verify": "pnpm --filter api test:verify",
+    "test:contract": "pnpm --filter @silver/contract-tests test",
+    "build:size-check": "pnpm --filter api build:size-check",
+    "dev": "pnpm --filter api dev"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.25.0",
+    "eslint": "^9.25.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.31.0"
+  }
+}

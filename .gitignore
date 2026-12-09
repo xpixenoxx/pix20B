@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Cloudflare / Wrangler & Secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Build, Logs & Test Outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Local SQLite / Temp DB files
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+
+# Internal Planning & Guide Docs (local only)
+01_FRONTEND_DEVELOPER_HANDOFF.md
+02_BACKEND_INTERN_COMPLETE_GUIDE.md
+03_BACKEND_VERIFICATION_SECURITY_AND_10YR_PLAYBOOK.md
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

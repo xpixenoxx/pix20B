@@ -1,0 +1,32 @@
+# Local development secrets template (copy to .dev.vars — NEVER commit real production secrets)
+# Each key in KEYRING_JSON must be >= 32 bytes encoded as 64-char hex or base64.
+KEYRING_JSON={"activeKid":"k2026_01","keys":{"k2026_01":"0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20","k2025_02":"f0e1d2c3b4a5968778695a4b3c2d1e0f0102030405060708090a0b0c0d0e0f10"}}
+STOREFRONT_REVALIDATE_SECRET=local-dev-revalidate-hmac-secret-change-in-prod-32b
+# Optional (GATE-04): Storefront Next.js ISR webhook endpoint (e.g. https://silverstore.in/api/revalidate)
+# STOREFRONT_REVALIDATE_URL=http://localhost:3000/api/revalidate
+# Optional (GATE-03): enables live silver rate sync via cron. Free tier = 100 req/month.
+# METALPRICE_API_KEY=your_metalpriceapi_key
+# RATE_SYNC_MIN_INTERVAL_MS=28800000
+# Optional (GATE-06): Cloudflare R2 S3 API token for direct browser presigned PUT uploads
+# R2_ACCOUNT_ID=your_cloudflare_account_id
+# R2_ACCESS_KEY_ID=your_r2_s3_access_key_id
+# R2_SECRET_ACCESS_KEY=your_r2_s3_secret_access_key
+# R2_MEDIA_BUCKET_NAME=silver-jewellery-media
+# Optional (GATE-09): Cashfree PG & Transactional Notifications (local tests run offline via simulator)
+# CASHFREE_APP_ID=your_cashfree_app_id
+# CASHFREE_SECRET_KEY=your_cashfree_secret_key
+# CASHFREE_WEBHOOK_SECRET=your_cashfree_webhook_secret
+# CASHFREE_ENV=sandbox
+# RESEND_API_KEY=your_resend_api_key
+# RESEND_FROM_EMAIL=orders@silverstore.in
+# INDIA_NOTIFY_API_URL=https://notify.example.in/v1/send
+# INDIA_NOTIFY_API_KEY=your_india_notify_api_key
+# INDIA_DLT_ENTITY_ID=1101999999999999999
+# Optional (GATE-11): Tiered Insured Silver Logistics & Signed Tracking Webhooks
+# BVC_API_URL=https://api.bvclogistics.example/v1
+# BVC_API_KEY=your_bvc_key
+# SEQUEL_API_URL=https://api.sequel247.example/v1
+# SEQUEL_API_KEY=your_sequel_key
+# BLUEDART_API_URL=https://api.bluedart.example/v1
+# BLUEDART_API_KEY=your_bluedart_key
+# SHIPPING_WEBHOOK_SECRET=your_shipping_tracking_webhook_secret_32b

@@ -1,0 +1,33 @@
+{
+  "name": "api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "cf-typegen": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply DB_CORE --local && wrangler d1 migrations apply DB_OPS_AUDIT --local",
+    "db:seed:local": "wrangler d1 execute DB_CORE --local --file=src/db/seed/seed-local.sql && wrangler d1 execute DB_OPS_AUDIT --local --file=src/db/seed/seed-ops-local.sql",
+    "ops:cli": "node scripts/ops-cli.ts",
+    "typecheck": "tsc --noEmit && tsc -p test/tsconfig.json --noEmit && tsc -p scripts/tsconfig.json --noEmit",
+    "lint": "eslint src test scripts",
+    "test:verify": "vitest run",
+    "build:size-check": "node scripts/check-bundle-size.mjs"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^0.19.5",
+    "@silver/api-contracts": "workspace:*",
+    "@silver/domain": "workspace:*",
+    "aws4fetch": "^1.0.20",
+    "drizzle-orm": "^0.43.1",
+    "hono": "^4.7.8",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "latest",
+    "@types/node": "^22.15.0",
+    "drizzle-kit": "^0.31.1",
+    "vitest": "^4.1.0",
+    "wrangler": "latest"
+  }
+}

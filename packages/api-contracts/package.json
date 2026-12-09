@@ -1,0 +1,19 @@
+{
+  "name": "@silver/api-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./common": "./src/common/index.ts",
+    "./system": "./src/system/health.ts",
+    "./catalogue/attributes": "./src/catalogue/attributes.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  }
+}
