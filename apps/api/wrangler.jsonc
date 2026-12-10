@@ -1,78 +1,82 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "silver-jewellery-api",
-  "main": "src/index.ts",
-  "minify": true,
-  "compatibility_date": "2026-12-03",
-  "compatibility_flags": ["nodejs_compat"],
-  "observability": {
-    "enabled": true,
-    "logs": {
-      "enabled": true,
-      "head_sampling_rate": 1
-    },
-    "traces": {
-      "enabled": true,
-      "head_sampling_rate": 0.1
-    }
-  },
-  "vars": {
-    "ENVIRONMENT": "development",
-    "DOCS_ENABLED": "true",
-    "CORS_ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:3001,http://localhost:3002",
-    "DEFAULT_SYSTEM_FLAGS_JSON": "{\"checkoutEnabled\":true,\"codGlobalEnabled\":true,\"maintenanceMode\":false,\"maintenanceBanner\":null}"
-  },
-  "d1_databases": [
-    {
-      "binding": "DB_CORE",
-      "database_name": "silver-jewellery-core",
-      "database_id": "00000000-0000-0000-0000-000000000001",
-      "migrations_dir": "src/db/migrations-core"
-    },
-    {
-      "binding": "DB_OPS_AUDIT",
-      "database_name": "silver-jewellery-ops-audit",
-      "database_id": "00000000-0000-0000-0000-000000000002",
-      "migrations_dir": "src/db/migrations-ops"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "MEDIA_BUCKET",
-      "bucket_name": "silver-jewellery-media"
-    },
-    {
-      "binding": "ARCHIVE_VAULT",
-      "bucket_name": "silver-jewellery-archive-vault"
-    }
-  ],
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "INVENTORY_GATE_DO",
-        "class_name": "InventoryGateDO"
-      },
-      {
-        "name": "INVOICE_SEQUENCE_DO",
-        "class_name": "InvoiceSequenceDO"
-      },
-      {
-        "name": "AUTH_RATE_LIMITER_DO",
-        "class_name": "AuthRateLimiterDO"
-      }
-    ]
-  },
-  "migrations": [
-    {
-      "tag": "v1",
-      "new_sqlite_classes": [
-        "InventoryGateDO",
-        "InvoiceSequenceDO",
-        "AuthRateLimiterDO"
-      ]
-    }
-  ],
-  "triggers": {
-    "crons": ["*/5 * * * *"]
-  }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "silver-jewellery-api",
+	"main": "src/index.ts",
+	"minify": true,
+	"compatibility_date": "2026-12-03",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1
+		},
+		"traces": {
+			"enabled": true,
+			"head_sampling_rate": 0.1
+		}
+	},
+	"vars": {
+		"ENVIRONMENT": "development",
+		"DOCS_ENABLED": "true",
+		"CORS_ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:3001,http://localhost:3002",
+		"DEFAULT_SYSTEM_FLAGS_JSON": "{\"checkoutEnabled\":true,\"codGlobalEnabled\":true,\"maintenanceMode\":false,\"maintenanceBanner\":null}"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB_CORE",
+			"database_name": "silver-jewellery-core",
+			"database_id": "ae879074-3edf-44ba-a9a1-8293dc0f775d",
+			"migrations_dir": "src/db/migrations-core"
+		},
+		{
+			"binding": "DB_OPS_AUDIT",
+			"database_name": "silver-jewellery-ops-audit",
+			"database_id": "ea7d9374-c7f0-4b65-a880-41880787af39",
+			"migrations_dir": "src/db/migrations-ops"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA_BUCKET",
+			"bucket_name": "silver-jewellery-media"
+		},
+		{
+			"binding": "ARCHIVE_VAULT",
+			"bucket_name": "silver-jewellery-archive-vault"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "INVENTORY_GATE_DO",
+				"class_name": "InventoryGateDO"
+			},
+			{
+				"name": "INVOICE_SEQUENCE_DO",
+				"class_name": "InvoiceSequenceDO"
+			},
+			{
+				"name": "AUTH_RATE_LIMITER_DO",
+				"class_name": "AuthRateLimiterDO"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"InventoryGateDO",
+				"InvoiceSequenceDO",
+				"AuthRateLimiterDO"
+			]
+		}
+	],
+	"triggers": {
+		"crons": [
+			"*/5 * * * *"
+		]
+	}
 }
