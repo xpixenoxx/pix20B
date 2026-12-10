@@ -22,6 +22,7 @@ export interface IssueOtpChallengeOptions {
   readonly ttlMs: number;
   readonly sendWindowMs: number;
   readonly maxSendsInWindow: number;
+  readonly cooldownMs?: number;
 }
 
 export type IssueOtpChallengeResult =
@@ -182,7 +183,8 @@ export class AuthRateLimiterDO extends DurableObject<WorkerBindings> {
       nowMs,
       ttlMs,
       sendWindowMs,
-      maxSendsInWindow
+      maxSendsInWindow,
+      cooldownMs
     } = options;
 
     const lockedUntil = this.readLockedUntil(nowMs);
@@ -191,6 +193,24 @@ export class AuthRateLimiterDO extends DurableObject<WorkerBindings> {
         ok: false,
         retryAfterSeconds: Math.max(1, Math.ceil((lockedUntil - nowMs) / 1000))
       };
+    }
+
+    if (cooldownMs && cooldownMs > 0) {
+      const latestCreated =
+        this.ctx.storage.sql
+          .exec<{ latest: number | null }>(
+            "SELECT MAX(created_at_ms) AS latest FROM otp_challenges"
+          )
+          .toArray()[0]?.latest ?? null;
+      if (latestCreated !== null && nowMs - latestCreated < cooldownMs) {
+        return {
+          ok: false,
+          retryAfterSeconds: Math.max(
+            1,
+            Math.ceil((cooldownMs - (nowMs - latestCreated)) / 1000)
+          )
+        };
+      }
     }
 
     const sendCutoff = nowMs - sendWindowMs;
@@ -226,6 +246,34 @@ export class AuthRateLimiterDO extends DurableObject<WorkerBindings> {
     );
     await this.ctx.storage.setAlarm(expiresAtMs + 1000);
 
+    return { ok: true };
+  }
+
+  public async consumeRateBudget(options: {
+    readonly nowMs: number;
+    readonly windowMs: number;
+    readonly maxRequests: number;
+  }): Promise<IssueOtpChallengeResult> {
+    const cutoffMs = options.nowMs - options.windowMs;
+    this.ctx.storage.sql.exec(
+      "DELETE FROM failure_events WHERE attempted_at_ms <= ?",
+      cutoffMs
+    );
+    const cnt =
+      this.ctx.storage.sql
+        .exec<{ cnt: number }>("SELECT COUNT(*) AS cnt FROM failure_events")
+        .toArray()[0]?.cnt ?? 0;
+    if (cnt >= options.maxRequests) {
+      return {
+        ok: false,
+        retryAfterSeconds: Math.max(1, Math.ceil(options.windowMs / 1000))
+      };
+    }
+    this.ctx.storage.sql.exec(
+      "INSERT INTO failure_events (attempted_at_ms) VALUES (?)",
+      options.nowMs
+    );
+    await this.ctx.storage.setAlarm(options.nowMs + options.windowMs + 1000);
     return { ok: true };
   }
 

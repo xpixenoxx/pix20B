@@ -46,7 +46,7 @@ function resolveR2Credentials(env: WorkerBindings): R2S3Credentials {
     return { accountId, accessKeyId, secretAccessKey, bucketName };
   }
 
-  if (env.ENVIRONMENT === "development" || env.ENVIRONMENT === "test") {
+  if (env.ENVIRONMENT === "test") {
     return {
       accountId: "localdev000000000000000000000000",
       accessKeyId: "LOCALDEVR2ACCESSKEY01",

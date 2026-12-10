@@ -66,10 +66,22 @@ export async function loginStaff(args: {
   const limiterStub = args.env.AUTH_RATE_LIMITER_DO.getByName(
     `staff-login:${emailHash}`
   );
+  const ipHash = args.rawIp?.trim()
+    ? (await sha256Hex(`silver:ip:${args.rawIp.trim()}`)).slice(0, 32)
+    : null;
+  const ipLimiter = ipHash
+    ? args.env.AUTH_RATE_LIMITER_DO.getByName(`ip-staff-login:${ipHash}`)
+    : null;
 
-  const lockStatus = await limiterStub.getLockStatus(nowMs);
+  const [lockStatus, ipLockStatus] = await Promise.all([
+    limiterStub.getLockStatus(nowMs),
+    ipLimiter ? ipLimiter.getLockStatus(nowMs) : Promise.resolve(null)
+  ]);
   if (lockStatus.locked) {
     throw new RateLimitLockedError(lockStatus.retryAfterSeconds);
+  }
+  if (ipLockStatus?.locked) {
+    throw new RateLimitLockedError(ipLockStatus.retryAfterSeconds);
   }
 
   const staff = await findStaffByEmail(args.db, normalizedEmail);
@@ -78,14 +90,24 @@ export async function loginStaff(args: {
   const passwordMatches = await verifyPassword(args.input.password, targetHash);
 
   if (!staff || staff.isActive !== 1 || !passwordMatches) {
-    const afterFail = await limiterStub.recordFailure({
-      nowMs,
-      windowMs: LOGIN_WINDOW_MS,
-      maxFailures: LOGIN_MAX_FAILURES,
-      lockoutMs: LOGIN_LOCKOUT_MS
-    });
+    const [afterFail, ipAfterFail] = await Promise.all([
+      limiterStub.recordFailure({
+        nowMs,
+        windowMs: LOGIN_WINDOW_MS,
+        maxFailures: LOGIN_MAX_FAILURES,
+        lockoutMs: LOGIN_LOCKOUT_MS
+      }),
+      ipLimiter
+        ? ipLimiter.recordFailure({
+            nowMs,
+            windowMs: LOGIN_WINDOW_MS,
+            maxFailures: 20,
+            lockoutMs: LOGIN_LOCKOUT_MS
+          })
+        : Promise.resolve(null)
+    ]);
 
-    if (afterFail.locked) {
+    if (afterFail.locked || ipAfterFail?.locked) {
       await writeSecurityEvent(args.env.DB_OPS_AUDIT, {
         eventKind: "BRUTE_FORCE_LOCKOUT",
         severity: "HIGH",
@@ -94,7 +116,12 @@ export async function loginStaff(args: {
         route: "/v1/auth/staff/login",
         requestId: args.requestId,
         nowMs,
-        details: { recentFailures: afterFail.recentFailures }
+        details: {
+          recentFailures: Math.max(
+            afterFail.recentFailures,
+            ipAfterFail?.recentFailures ?? 0
+          )
+        }
       });
     }
 

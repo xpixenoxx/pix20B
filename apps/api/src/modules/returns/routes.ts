@@ -94,8 +94,18 @@ export const adminQcDecisionRoute = createRoute({
 
 export function registerReturnRoutes(app: OpenAPIHono<AppEnv>): void {
   app.use("/v1/returns", requireCustomer());
-  app.use("/v1/admin/returns/*", requireStaff({ allowedRoles: ["OWNER", "STORE_MANAGER", "CASHIER"] }));
-  app.use("/v1/admin/returns", requireStaff({ allowedRoles: ["OWNER", "STORE_MANAGER", "CASHIER"] }));
+  app.use(
+    "/v1/admin/returns",
+    requireStaff({ allowedRoles: ["OWNER", "ADMIN", "STORE_MANAGER", "CASHIER"] })
+  );
+  app.use(
+    "/v1/admin/returns/:returnId/receive-quarantine",
+    requireStaff({ allowedRoles: ["OWNER", "ADMIN", "STORE_MANAGER", "CASHIER"] })
+  );
+  app.use(
+    "/v1/admin/returns/:returnId/qc",
+    requireStaff({ allowedRoles: ["OWNER", "ADMIN", "STORE_MANAGER"] })
+  );
 
   app.openapi(customerCreateReturnRoute, async (c) => {
     const auth = c.get("authCustomer")!;

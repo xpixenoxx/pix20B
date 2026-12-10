@@ -5,6 +5,15 @@ import {
   type NotificationPort
 } from "./port";
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 export class ResendEmailAdapter implements NotificationPort {
   public readonly channel = "EMAIL" as const;
   private readonly apiKey: string | undefined;
@@ -29,6 +38,7 @@ export class ResendEmailAdapter implements NotificationPort {
       typeof msg.payload["subject"] === "string"
         ? msg.payload["subject"]
         : `Silver Store Update: ${msg.templateCode}`;
+    const payloadText = JSON.stringify(msg.payload);
 
     const res = await httpFetch("https://api.resend.com/emails", {
       method: "POST",
@@ -40,7 +50,8 @@ export class ResendEmailAdapter implements NotificationPort {
         from: this.fromEmail,
         to: [msg.recipient],
         subject,
-        html: `<p>${msg.templateCode}</p><pre>${JSON.stringify(msg.payload)}</pre>`
+        text: `${msg.templateCode}\n\n${payloadText}`,
+        html: `<p>${escapeHtml(msg.templateCode)}</p><pre>${escapeHtml(payloadText)}</pre>`
       }),
       signal
     });

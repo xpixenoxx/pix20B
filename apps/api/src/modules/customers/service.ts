@@ -205,10 +205,28 @@ async function maybeLazyReencryptCustomerRow(args: {
 export async function sendCustomerOtp(args: {
   readonly env: WorkerBindings;
   readonly input: CustomerOtpSendRequest;
+  readonly rawIp?: string | null;
   readonly nowMs?: number;
 }): Promise<CustomerOtpSendResponse> {
   const nowMs = args.nowMs ?? Date.now();
   const normalizedPhone = normalizeIndianPhone(args.input.phone);
+  if (args.rawIp?.trim()) {
+    const ipHash = (await sha256Hex(`silver:ip:${args.rawIp.trim()}`)).slice(
+      0,
+      32
+    );
+    const ipOtpLimiter = args.env.AUTH_RATE_LIMITER_DO.getByName(
+      `ip-otp:${ipHash}`
+    );
+    const ipBudget = await ipOtpLimiter.consumeRateBudget({
+      nowMs,
+      windowMs: AUTH_WINDOW_MS,
+      maxRequests: 15
+    });
+    if (!ipBudget.ok) {
+      throw new RateLimitLockedError(ipBudget.retryAfterSeconds);
+    }
+  }
   const limiterStub = args.env.AUTH_RATE_LIMITER_DO.getByName(
     await customerLimiterKey(normalizedPhone)
   );
@@ -223,7 +241,8 @@ export async function sendCustomerOtp(args: {
     nowMs,
     ttlMs: OTP_TTL_MS,
     sendWindowMs: AUTH_WINDOW_MS,
-    maxSendsInWindow: OTP_MAX_SENDS_IN_WINDOW
+    maxSendsInWindow: OTP_MAX_SENDS_IN_WINDOW,
+    cooldownMs: 30_000
   });
 
   if (!issued.ok) {
@@ -258,8 +277,7 @@ export async function sendCustomerOtp(args: {
     )
     .run();
 
-  const includeDevCode =
-    args.env.ENVIRONMENT === "development" || args.env.ENVIRONMENT === "test";
+  const includeDevCode = args.env.ENVIRONMENT === "test";
 
   return {
     challengeId,
@@ -478,9 +496,21 @@ export async function loginCustomerWithPassword(args: {
   const limiterStub = args.env.AUTH_RATE_LIMITER_DO.getByName(
     await customerLimiterKey(normalizedIdentifier)
   );
-  const lockStatus = await limiterStub.getLockStatus(nowMs);
+  const ipHash = args.rawIp?.trim()
+    ? (await sha256Hex(`silver:ip:${args.rawIp.trim()}`)).slice(0, 32)
+    : null;
+  const ipLimiter = ipHash
+    ? args.env.AUTH_RATE_LIMITER_DO.getByName(`ip-cust-login:${ipHash}`)
+    : null;
+  const [lockStatus, ipLockStatus] = await Promise.all([
+    limiterStub.getLockStatus(nowMs),
+    ipLimiter ? ipLimiter.getLockStatus(nowMs) : Promise.resolve(null)
+  ]);
   if (lockStatus.locked) {
     throw new RateLimitLockedError(lockStatus.retryAfterSeconds);
+  }
+  if (ipLockStatus?.locked) {
+    throw new RateLimitLockedError(ipLockStatus.retryAfterSeconds);
   }
 
   const keyring = await loadKeyring(args.env.KEYRING_JSON);
@@ -513,13 +543,23 @@ export async function loginCustomerWithPassword(args: {
     !customerRow.passwordHash ||
     !passwordMatches
   ) {
-    const afterFail = await limiterStub.recordFailure({
-      nowMs,
-      windowMs: AUTH_WINDOW_MS,
-      maxFailures: AUTH_MAX_FAILURES,
-      lockoutMs: AUTH_LOCKOUT_MS
-    });
-    if (afterFail.locked) {
+    const [afterFail, ipAfterFail] = await Promise.all([
+      limiterStub.recordFailure({
+        nowMs,
+        windowMs: AUTH_WINDOW_MS,
+        maxFailures: AUTH_MAX_FAILURES,
+        lockoutMs: AUTH_LOCKOUT_MS
+      }),
+      ipLimiter
+        ? ipLimiter.recordFailure({
+            nowMs,
+            windowMs: AUTH_WINDOW_MS,
+            maxFailures: 20,
+            lockoutMs: AUTH_LOCKOUT_MS
+          })
+        : Promise.resolve(null)
+    ]);
+    if (afterFail.locked || ipAfterFail?.locked) {
       await writeSecurityEvent(args.env.DB_OPS_AUDIT, {
         eventKind: "BRUTE_FORCE_LOCKOUT",
         severity: "HIGH",
@@ -528,9 +568,18 @@ export async function loginCustomerWithPassword(args: {
         route: "/v1/auth/customer/password/login",
         requestId: args.requestId,
         nowMs,
-        details: { recentFailures: afterFail.recentFailures }
+        details: {
+          recentFailures: Math.max(
+            afterFail.recentFailures,
+            ipAfterFail?.recentFailures ?? 0
+          )
+        }
       });
-      throw new RateLimitLockedError(afterFail.retryAfterSeconds);
+      throw new RateLimitLockedError(
+        ipAfterFail?.locked
+          ? ipAfterFail.retryAfterSeconds
+          : afterFail.retryAfterSeconds
+      );
     }
     throw new AppError(401, "UNAUTHORIZED", "Invalid credentials");
   }

@@ -2,12 +2,12 @@ import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
 import {
   OrderDetailResponseSchema,
   OrderListQuerySchema,
-  OrderPageResponseSchema,
-  WireApiErrorSchema
+  OrderPageResponseSchema
 } from "@silver/api-contracts";
 import type { AppEnv } from "../../bindings";
 import { createRequestCoreDb } from "../../db/core-client";
 import { AppError } from "../../lib/errors";
+import { errRes, jsonRes } from "../../lib/openapi-helpers";
 import { requireCustomer } from "../../middleware/auth-guard";
 import { validateResponseContract } from "../../middleware/response-contract";
 import { CanonicalInvoicePacketSchema } from "../invoicing/archive";
@@ -17,25 +17,17 @@ import {
   listCustomerOrders
 } from "./service";
 
-const errorContent = { "application/json": { schema: WireApiErrorSchema } };
-
 export const listCustomerOrdersRoute = createRoute({
   method: "get",
   path: "/v1/orders",
   tags: ["Orders"],
-  summary:
-    "Keyset-paginated authenticated customer order history (zero OFFSET, SQL Anti-IDOR)",
-  request: {
-    query: OrderListQuerySchema
-  },
+  summary: "List customer orders",
+  request: { query: OrderListQuerySchema },
   responses: {
-    200: {
-      description: "Order summary page",
-      content: { "application/json": { schema: OrderPageResponseSchema } }
-    },
-    400: { description: "Invalid query or cursor", content: errorContent },
-    401: { description: "Unauthorized", content: errorContent },
-    403: { description: "Actor mismatch", content: errorContent }
+    200: jsonRes(OrderPageResponseSchema),
+    400: errRes(),
+    401: errRes(),
+    403: errRes()
   }
 });
 
@@ -43,19 +35,15 @@ export const getCustomerOrderDetailRoute = createRoute({
   method: "get",
   path: "/v1/orders/{orderId}",
   tags: ["Orders"],
-  summary:
-    "Order detail with frozen GST snapshot, encrypted address & WORM R2 references (Anti-IDOR)",
+  summary: "Get order detail",
   request: {
     params: z.strictObject({ orderId: z.string().min(1).max(96) })
   },
   responses: {
-    200: {
-      description: "Full order detail",
-      content: { "application/json": { schema: OrderDetailResponseSchema } }
-    },
-    401: { description: "Unauthorized", content: errorContent },
-    403: { description: "Actor mismatch", content: errorContent },
-    404: { description: "Order not found", content: errorContent }
+    200: jsonRes(OrderDetailResponseSchema),
+    401: errRes(),
+    403: errRes(),
+    404: errRes()
   }
 });
 
@@ -63,19 +51,15 @@ export const getCustomerOrderInvoiceRoute = createRoute({
   method: "get",
   path: "/v1/orders/{orderId}/invoice",
   tags: ["Orders"],
-  summary:
-    "Retrieve and SHA-256 verify canonical WORM GST Tax Invoice packet from R2 ARCHIVE_VAULT",
+  summary: "Get order invoice",
   request: {
     params: z.strictObject({ orderId: z.string().min(1).max(96) })
   },
   responses: {
-    200: {
-      description: "Verified CanonicalInvoicePacket JSON",
-      content: { "application/json": { schema: CanonicalInvoicePacketSchema } }
-    },
-    401: { description: "Unauthorized", content: errorContent },
-    403: { description: "Actor mismatch", content: errorContent },
-    404: { description: "Order not found", content: errorContent }
+    200: jsonRes(CanonicalInvoicePacketSchema),
+    401: errRes(),
+    403: errRes(),
+    404: errRes()
   }
 });
 

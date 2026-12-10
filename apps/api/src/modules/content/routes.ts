@@ -2,39 +2,27 @@ import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
 import {
   CmsBlocksQuerySchema,
   CmsContentBlockDtoSchema,
-  CmsContentBlockListResponseSchema,
-  WireApiErrorSchema
+  CmsContentBlockListResponseSchema
 } from "@silver/api-contracts";
 import type { AppEnv } from "../../bindings";
 import { createRequestCoreDb } from "../../db/core-client";
 import { resolveWithEdgeSwr } from "../../lib/edge-cache";
+import { errRes, jsonRes } from "../../lib/openapi-helpers";
 import { validateResponseContract } from "../../middleware/response-contract";
 import {
   getStorefrontContentBlockBySlug,
   getStorefrontContentBlocks
 } from "./service";
 
-const errorContent = {
-  "application/json": { schema: WireApiErrorSchema }
-};
-
 export const listContentBlocksRoute = createRoute({
   method: "get",
   path: "/v1/content/blocks",
   tags: ["Content"],
-  summary:
-    "List published headless CMS blocks (banners, purity guides, policies — Edge SWR cached)",
-  request: {
-    query: CmsBlocksQuerySchema
-  },
+  summary: "List CMS blocks",
+  request: { query: CmsBlocksQuerySchema },
   responses: {
-    200: {
-      description: "Published CMS blocks",
-      content: {
-        "application/json": { schema: CmsContentBlockListResponseSchema }
-      }
-    },
-    400: { description: "Invalid query parameters", content: errorContent }
+    200: jsonRes(CmsContentBlockListResponseSchema),
+    400: errRes()
   }
 });
 
@@ -42,18 +30,13 @@ export const getContentBlockBySlugRoute = createRoute({
   method: "get",
   path: "/v1/content/blocks/{slug}",
   tags: ["Content"],
-  summary: "Fetch a single published headless CMS block by slug",
+  summary: "Get CMS block",
   request: {
-    params: z.strictObject({
-      slug: z.string().min(1).max(160)
-    })
+    params: z.strictObject({ slug: z.string().min(1).max(160) })
   },
   responses: {
-    200: {
-      description: "Published CMS block",
-      content: { "application/json": { schema: CmsContentBlockDtoSchema } }
-    },
-    404: { description: "Content block not found", content: errorContent }
+    200: jsonRes(CmsContentBlockDtoSchema),
+    404: errRes()
   }
 });
 

@@ -30,7 +30,7 @@ export const adminIssueRefundRoute = createRoute({
 export function registerRefundRoutes(app: OpenAPIHono<AppEnv>): void {
   app.use(
     "/v1/admin/refunds",
-    requireStaff({ allowedRoles: ["OWNER", "STORE_MANAGER"] })
+    requireStaff({ allowedRoles: ["OWNER", "ADMIN", "STORE_MANAGER"] })
   );
 
   app.openapi(adminIssueRefundRoute, async (c) => {

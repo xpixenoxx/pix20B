@@ -2,10 +2,10 @@ import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
 import {
   AuditChainVerifyResponseSchema,
   AuditLogPageResponseSchema,
-  AuditLogQuerySchema,
-  WireApiErrorSchema
+  AuditLogQuerySchema
 } from "@silver/api-contracts";
 import type { AppEnv } from "../../bindings";
+import { errRes, jsonRes } from "../../lib/openapi-helpers";
 import { requireStaff } from "../../middleware/auth-guard";
 import { validateResponseContract } from "../../middleware/response-contract";
 import {
@@ -13,25 +13,17 @@ import {
   runAdminAuditChainVerification
 } from "./service";
 
-const errorContent = { "application/json": { schema: WireApiErrorSchema } };
-
 export const listAdminAuditLogsRoute = createRoute({
   method: "get",
   path: "/v1/admin/audit/logs",
   tags: ["Audit Ledger"],
-  summary:
-    "Keyset-paginated SHA-256 hash-chained audit ledger (OWNER/ADMIN/AUDITOR)",
-  request: {
-    query: AuditLogQuerySchema
-  },
+  summary: "List audit logs",
+  request: { query: AuditLogQuerySchema },
   responses: {
-    200: {
-      description: "Audit log page",
-      content: { "application/json": { schema: AuditLogPageResponseSchema } }
-    },
-    400: { description: "Invalid query or cursor", content: errorContent },
-    401: { description: "Unauthorized", content: errorContent },
-    403: { description: "Forbidden", content: errorContent }
+    200: jsonRes(AuditLogPageResponseSchema),
+    400: errRes(),
+    401: errRes(),
+    403: errRes()
   }
 });
 
@@ -39,17 +31,11 @@ export const verifyAdminAuditChainRoute = createRoute({
   method: "get",
   path: "/v1/admin/audit/verify",
   tags: ["Audit Ledger"],
-  summary:
-    "Verify cryptographic SHA-256 prev_hash -> entry_hash integrity across DB_OPS_AUDIT.audit_logs",
+  summary: "Verify audit chain",
   responses: {
-    200: {
-      description: "Chain integrity report",
-      content: {
-        "application/json": { schema: AuditChainVerifyResponseSchema }
-      }
-    },
-    401: { description: "Unauthorized", content: errorContent },
-    403: { description: "Forbidden", content: errorContent }
+    200: jsonRes(AuditChainVerifyResponseSchema),
+    401: errRes(),
+    403: errRes()
   }
 });
 

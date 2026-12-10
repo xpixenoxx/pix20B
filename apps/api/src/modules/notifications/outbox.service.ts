@@ -124,6 +124,21 @@ export async function dispatchOutboxMessage(
     return "SKIPPED";
   }
 
+  // Atomic 60s lease claim prevents concurrent waitUntil + cron ticks sending duplicates.
+  const leaseClaim = await env.DB_OPS_AUDIT.prepare(
+    `UPDATE notification_outbox
+     SET next_attempt_at_ms = ?
+     WHERE id = ?
+       AND status IN ('PENDING', 'RETRY_SCHEDULED')
+       AND next_attempt_at_ms <= ?`
+  )
+    .bind(nowMs + 60_000, row.id, nowMs)
+    .run();
+
+  if (leaseClaim.meta.changes === 0) {
+    return "SKIPPED";
+  }
+
   try {
     const keyring = await loadKeyring(env.KEYRING_JSON);
     const [recipient, payloadRaw] = await Promise.all([

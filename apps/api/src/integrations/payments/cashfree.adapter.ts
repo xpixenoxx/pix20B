@@ -1,4 +1,5 @@
 import type { WorkerBindings } from "../../bindings";
+import { AppError } from "../../lib/errors";
 import {
   formatPaiseToRupeesString,
   parseRupeesToPaise,
@@ -291,7 +292,11 @@ export class CashfreeAdapter implements PaymentGatewayPort {
     input: VerifyWebhookInput
   ): Promise<VerifiedCashfreeWebhook> {
     if (!this.webhookSecret) {
-      throw new Error("Cashfree webhook secret is not configured");
+      throw new AppError(
+        503,
+        "SERVICE_UNAVAILABLE",
+        "Cashfree webhook secret is not configured"
+      );
     }
 
     const timestampMs = parseWebhookTimestampMs(input.timestampHeader);

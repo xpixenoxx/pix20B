@@ -256,6 +256,33 @@ const defaultFetch: RevalidateFetchFn = (input, init) => fetch(input, init);
  * (`X-Silver-Timestamp`, `X-Silver-Signature: sha256=<hex>`) to Storefront `/api/revalidate`
  * for < 1s Next.js ISR synchronization.
  */
+function isSafeRevalidateUrl(rawUrl: string): boolean {
+  try {
+    const u = new URL(rawUrl);
+    const host = u.hostname.toLowerCase();
+    const isLocalHost = host === "localhost" || host === "127.0.0.1";
+    if (u.protocol === "http:") {
+      return isLocalHost;
+    }
+    if (u.protocol !== "https:") {
+      return false;
+    }
+    if (
+      isLocalHost ||
+      host === "::1" ||
+      host.startsWith("10.") ||
+      host.startsWith("192.168.") ||
+      host.startsWith("169.254.") ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function purgeEdgeAndNotifyStorefront(args: {
   readonly env: Pick<
     WorkerBindings,
@@ -272,7 +299,7 @@ export async function purgeEdgeAndNotifyStorefront(args: {
 
   const targetUrl = args.env.STOREFRONT_REVALIDATE_URL?.trim();
   const secret = args.env.STOREFRONT_REVALIDATE_SECRET?.trim();
-  if (!targetUrl || !secret) {
+  if (!targetUrl || !secret || !isSafeRevalidateUrl(targetUrl)) {
     return;
   }
 

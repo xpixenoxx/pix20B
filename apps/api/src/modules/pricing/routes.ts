@@ -6,13 +6,13 @@ import {
   CurrentMetalRateResponseSchema,
   PricingQuoteRequestSchema,
   PricingQuoteResponseSchema,
-  TaxScheduleDtoSchema,
-  WireApiErrorSchema
+  TaxScheduleDtoSchema
 } from "@silver/api-contracts";
 import type { AppEnv } from "../../bindings";
 import { createRequestCoreDb } from "../../db/core-client";
 import { resolveWithEdgeSwr } from "../../lib/edge-cache";
 import { AppError } from "../../lib/errors";
+import { errRes, jsonBody, jsonRes } from "../../lib/openapi-helpers";
 import { requireStaff } from "../../middleware/auth-guard";
 import { validateResponseContract } from "../../middleware/response-contract";
 import {
@@ -21,24 +21,14 @@ import {
 } from "./admin.service";
 import { buildQuote, getCurrentRateForStorefront } from "./service";
 
-const errorContent = {
-  "application/json": { schema: WireApiErrorSchema }
-};
-
 export const currentMetalRateRoute = createRoute({
   method: "get",
   path: "/v1/pricing/rates/current",
   tags: ["Pricing"],
-  summary:
-    "Active Indian 999/990/925 silver rate snapshot per gram in paise (Edge SWR cached)",
+  summary: "Get silver rate",
   responses: {
-    200: {
-      description: "Active silver rate snapshot",
-      content: {
-        "application/json": { schema: CurrentMetalRateResponseSchema }
-      }
-    },
-    503: { description: "Rate snapshot not initialised", content: errorContent }
+    200: jsonRes(CurrentMetalRateResponseSchema),
+    503: errRes()
   }
 });
 
@@ -46,29 +36,14 @@ export const pricingQuoteRoute = createRoute({
   method: "post",
   path: "/v1/pricing/quote",
   tags: ["Pricing"],
-  summary:
-    "Stateless authoritative price quote (silver value, making, stone, promo, GST) in integer paise",
-  request: {
-    body: {
-      required: true,
-      content: { "application/json": { schema: PricingQuoteRequestSchema } }
-    }
-  },
+  summary: "Compute quote",
+  request: { body: jsonBody(PricingQuoteRequestSchema) },
   responses: {
-    200: {
-      description: "Authoritative quote with ordered adjustments[]",
-      content: { "application/json": { schema: PricingQuoteResponseSchema } }
-    },
-    400: { description: "Validation error", content: errorContent },
-    409: { description: "Rate snapshot expired", content: errorContent },
-    422: {
-      description: "Unavailable item or unserviceable pincode",
-      content: errorContent
-    },
-    503: {
-      description: "Pricing configuration unavailable",
-      content: errorContent
-    }
+    200: jsonRes(PricingQuoteResponseSchema),
+    400: errRes(),
+    409: errRes(),
+    422: errRes(),
+    503: errRes()
   }
 });
 
@@ -100,26 +75,13 @@ export function registerPricingRoutes(app: OpenAPIHono<AppEnv>): void {
     method: "post",
     path: "/v1/admin/pricing/rates/ibja-lock",
     tags: ["Admin Pricing"],
-    summary:
-      "Publish manual IBJA silver rate lock (OWNER/ADMIN; below cost floor requires OWNER + <5m step-up)",
-    request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: AdminIbjaRateLockRequestSchema }
-        }
-      }
-    },
+    summary: "Lock IBJA rate",
+    request: { body: jsonBody(AdminIbjaRateLockRequestSchema) },
     responses: {
-      201: {
-        description: "Locked rate snapshot + audit hash",
-        content: {
-          "application/json": { schema: AdminIbjaRateLockResponseSchema }
-        }
-      },
-      400: { description: "Validation error", content: errorContent },
-      401: { description: "Unauthorized", content: errorContent },
-      403: { description: "Forbidden or step-up required", content: errorContent }
+      201: jsonRes(AdminIbjaRateLockResponseSchema),
+      400: errRes(),
+      401: errRes(),
+      403: errRes()
     }
   });
 
@@ -127,24 +89,14 @@ export function registerPricingRoutes(app: OpenAPIHono<AppEnv>): void {
     method: "post",
     path: "/v1/admin/pricing/tax-schedules",
     tags: ["Admin Pricing"],
-    summary: "Insert effective-dated GST schedule row (zero hardcoded tax %)",
-    request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: CreateTaxScheduleRequestSchema }
-        }
-      }
-    },
+    summary: "Create tax schedule",
+    request: { body: jsonBody(CreateTaxScheduleRequestSchema) },
     responses: {
-      201: {
-        description: "Created GST schedule",
-        content: { "application/json": { schema: TaxScheduleDtoSchema } }
-      },
-      400: { description: "Validation error", content: errorContent },
-      401: { description: "Unauthorized", content: errorContent },
-      403: { description: "Forbidden", content: errorContent },
-      422: { description: "Invalid effective date range", content: errorContent }
+      201: jsonRes(TaxScheduleDtoSchema),
+      400: errRes(),
+      401: errRes(),
+      403: errRes(),
+      422: errRes()
     }
   });
 

@@ -1,3 +1,4 @@
+import { desc } from "drizzle-orm";
 import type { WorkerBindings } from "../../bindings";
 import { createCoreDb, type CoreDb } from "../../db/core-client";
 import { createOpsDb, type OpsDb } from "../../db/ops-client";
@@ -100,11 +101,20 @@ export async function syncMetalRates(deps: RateSyncDeps): Promise<RateSyncResult
     throw new Error("compliance_config is not initialised");
   }
   const last = await getLatestRateSnapshot(core);
+  const [lastAnom] = await ops
+    .select({ createdAtMs: rateFeedAnomalies.createdAtMs })
+    .from(rateFeedAnomalies)
+    .orderBy(desc(rateFeedAnomalies.createdAtMs))
+    .limit(1);
+  const lastAttemptMs = Math.max(
+    last?.createdAtMs ?? 0,
+    lastAnom?.createdAtMs ?? 0
+  );
 
   if (
     deps.minIntervalMs !== undefined &&
-    last &&
-    nowMs - last.createdAtMs < deps.minIntervalMs
+    lastAttemptMs > 0 &&
+    nowMs - lastAttemptMs < deps.minIntervalMs
   ) {
     return { published: false, skipped: true, snapshotId: null, anomalyKinds: [] };
   }

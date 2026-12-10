@@ -264,7 +264,11 @@ export function registerCustomerRoutes(app: OpenAPIHono<AppEnv>): void {
   app.openapi(customerOtpSendRoute, async (c) => {
     const body = c.req.valid("json");
     try {
-      const res = await sendCustomerOtp({ env: c.env, input: body });
+      const res = await sendCustomerOtp({
+        env: c.env,
+        input: body,
+        rawIp: c.req.header("cf-connecting-ip") ?? null
+      });
       return c.json(
         validateResponseContract(c, CustomerOtpSendResponseSchema, res),
         200

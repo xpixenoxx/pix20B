@@ -6,8 +6,8 @@ const MAX_JSON_BODY_BYTES = 64 * 1024; // 64 KB hard payload cap on JSON routes
 
 const ALLOWED_METHODS = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
 const ALLOWED_HEADERS =
-  "Content-Type, Authorization, X-Surface, X-Channel, X-Store-Id, X-Terminal-Id, X-Shift-Id, X-Request-Id, Idempotency-Key";
-const EXPOSED_HEADERS = "X-Request-Id, X-Cache, Retry-After";
+  "Content-Type, Authorization, X-Surface, X-Channel, X-Store-Id, X-Terminal-Id, X-Shift-Id, X-Request-Id, Idempotency-Key, X-Terminal-Fingerprint, X-Staff-Authorization, X-Guest-Cart-Token";
+const EXPOSED_HEADERS = "X-Request-Id, X-Cache, Retry-After, X-Guest-Cart-Token";
 
 const STRICT_API_CSP =
   "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
